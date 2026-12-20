@@ -60,6 +60,19 @@ python3 -m unittest discover -s tests -v
 - The hidden numbers sit in a plain file in `.lowballer/`. If you open it, or expand the tool output where the skill reads it, you spoil the game.
 - English only.
 
+## Requirements
+
+- Claude Code (or the Claude app with skills turned on).
+- Python 3.8 or newer. Standard library only, so there is nothing to `pip install`.
+
+## Security and privacy
+
+- No API keys, accounts or secrets. Nothing to configure.
+- The scripts make no network calls. They only read and write `.lowballer/session.json` in your working folder.
+- Anything you type, including a pasted offer, goes to the Claude session you're using, like any other message. Leave out details you don't want to share.
+- The preset scenarios are made up and contain no real company data.
+- Dale's messages are checked before logging and refused if they leak the hidden numbers.
+
 ## License
 
 MIT

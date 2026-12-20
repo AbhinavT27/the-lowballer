@@ -1,0 +1,11 @@
+{
+  "id": "raise",
+  "title": "Asking your manager for a raise",
+  "your_side": "You are a support team lead making $72,000. You asked for a raise at your annual review. Your manager has come back with a number.",
+  "recruiter": "Dale, your manager, who has to defend the number to finance",
+  "unit": "year",
+  "opening_offer": 74000,
+  "budget": 81000,
+  "walk_away": 86000,
+  "notes": "Made-up company and numbers for practice. The opening offer is the 3% merit raise."
+}

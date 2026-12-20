@@ -1,0 +1,11 @@
+{
+  "id": "freelance",
+  "title": "Freelance rate for a 6-week project",
+  "your_side": "A startup wants you to build their marketing site over 6 weeks. They opened with an hourly rate.",
+  "recruiter": "Dale, the startup's head of operations, who owns the project budget",
+  "unit": "hour",
+  "opening_offer": 40,
+  "budget": 65,
+  "walk_away": 72,
+  "notes": "Made-up company and numbers for practice."
+}

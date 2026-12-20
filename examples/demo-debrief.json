@@ -1,0 +1,68 @@
+{
+  "scenario": "New-grad software engineer offer",
+  "unit": "year",
+  "outcome": "accepted",
+  "rounds": 5,
+  "opening_offer": 85000,
+  "final_offer": 102000,
+  "budget": 110000,
+  "walk_away": 118000,
+  "gained": 17000,
+  "left_on_table": 8000,
+  "captured_percent": 68,
+  "movers": [
+    {
+      "round": 1,
+      "line": "Thanks Dale, I'm excited about Northbeam. Levels.fyi shows new-grad software engineers in this metro at $105k to $115k base. Can you get closer to that range?",
+      "lever": "market-data",
+      "delta": 6000
+    },
+    {
+      "round": 2,
+      "line": "I appreciate that. To be transparent, I'm in final rounds with another logistics company and expect their offer next week. I'd prefer Northbeam if the number works.",
+      "lever": "competing-offer",
+      "delta": 7000
+    },
+    {
+      "round": 3,
+      "line": "I understand the timeline. I can't commit tomorrow at that number, but I'm still at $108,000.",
+      "lever": "hold-firm",
+      "delta": 4000
+    }
+  ],
+  "movers_total": 17000,
+  "flat_lines": [
+    {
+      "round": 4,
+      "line": "Got it. I'm staying at $105,000 for base.",
+      "lever": "none",
+      "why": "no lever pulled"
+    }
+  ],
+  "tactics": [
+    {
+      "id": "anchor-drop",
+      "first_round": 1
+    },
+    {
+      "id": "good-cop-manager",
+      "first_round": 2
+    },
+    {
+      "id": "exploding-offer",
+      "first_round": 3
+    },
+    {
+      "id": "benefits-bundle",
+      "first_round": 4
+    },
+    {
+      "id": "frozen-budget",
+      "first_round": 5
+    }
+  ],
+  "unused_levers": [
+    "value-proof",
+    "ask-flexible"
+  ]
+}

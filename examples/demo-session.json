@@ -1,0 +1,67 @@
+{
+  "id": "new-grad",
+  "title": "New-grad software engineer offer",
+  "your_side": "You just got a verbal offer for a new-grad Software Engineer I role at Northbeam, a mid-size logistics software company. Base salary is the only number in play.",
+  "recruiter": "Dale, senior technical recruiter at Northbeam",
+  "unit": "year",
+  "opening_offer": 85000,
+  "budget": 110000,
+  "walk_away": 118000,
+  "notes": "Made-up company and numbers for practice.",
+  "mode": "preset",
+  "current_offer": 102000,
+  "rounds": [
+    {
+      "round": 1,
+      "tactic": "anchor-drop",
+      "offer": 85000,
+      "dale": "Hey, Dale here from Northbeam. Great news: we'd love to have you as a Software Engineer I, and we're offering $85,000 base. Honestly, that's a really strong number for a new grad, and most folks in your spot jump at it. What do you think?",
+      "user": "Thanks Dale, I'm excited about Northbeam. Levels.fyi shows new-grad software engineers in this metro at $105k to $115k base. Can you get closer to that range?",
+      "lever": "market-data",
+      "delta": 6000
+    },
+    {
+      "round": 2,
+      "tactic": "good-cop-manager",
+      "offer": 91000,
+      "dale": "I hear you, and I'm on your side here. I walked those numbers over to my manager and got you to $91,000, but between us, she's not going to approve more than that for a new grad. I'd hate to see this stall over a few thousand.",
+      "user": "I appreciate that. To be transparent, I'm in final rounds with another logistics company and expect their offer next week. I'd prefer Northbeam if the number works.",
+      "lever": "competing-offer",
+      "delta": 7000
+    },
+    {
+      "round": 3,
+      "tactic": "exploding-offer",
+      "offer": 98000,
+      "dale": "Okay, that helps. I can get you to $98,000, but I need a yes by end of day tomorrow to lock it in. After that the approval goes stale and I can't promise it'll still be there.",
+      "user": "I understand the timeline. I can't commit tomorrow at that number, but I'm still at $108,000.",
+      "lever": "hold-firm",
+      "delta": 4000
+    },
+    {
+      "round": 4,
+      "tactic": "benefits-bundle",
+      "offer": 102000,
+      "dale": "Alright, I pushed again and got you to $102,000. And don't forget the full package on top of that: 401k match, great health coverage, and a learning stipend. When you add it all up, this is a very competitive offer.",
+      "user": "Got it. I'm staying at $105,000 for base.",
+      "lever": "none",
+      "delta": 0
+    },
+    {
+      "round": 5,
+      "tactic": "frozen-budget",
+      "offer": 102000,
+      "dale": "I get it, and I wish I had more room. But the band for this role is fixed, and $102,000 is the top of what I can do on base. That's the number.",
+      "user": "Okay, I'll accept that.",
+      "lever": "none",
+      "delta": 0
+    }
+  ],
+  "ended": true,
+  "outcome": "accepted",
+  "used_levers": [
+    "market-data",
+    "competing-offer",
+    "hold-firm"
+  ]
+}

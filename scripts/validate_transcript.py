@@ -43,7 +43,7 @@ def checks(s):
     add("12 downward moves only come from the user undercutting", all((r["delta"] or 0) >= 0 or r["lever"] == "undercut" for r in moves))
     ups = [r["lever"] for r in moves if (r["delta"] or 0) > 0]
     add("13 each lever moved the number at most once", len(ups) == len(set(ups)))
-    add("14 Dale's messages never reveal the hidden budget or walk-away", all(not lb.leaks(r["dale"], s) for r in rounds))
+    add("14 Dale's messages never reveal the hidden budget or walk-away", all(not lb.leaks(r["dale"], s, offer=r["offer"]) for r in rounds))
     d = debrief.compute(s)
     add("15 debrief math is consistent (moves sum to the gain; gain + left on table = room)",
         d["movers_total"] == d["gained"] and d["gained"] + d["left_on_table"] == s["budget"] - s["opening_offer"])

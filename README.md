@@ -4,6 +4,13 @@
 
 A free Claude skill that lets you practice salary negotiation against a recruiter who plays dirty. Dale has a hidden budget, a secret walk-away line and 9 real pressure tactics. You spar round by round. Then the reveal shows his real budget, the money you left on the table, every tactic he used on you, and exactly which of your lines moved the number.
 
+## What you get
+
+- **A sparring match that's fair:** a sealed hidden budget, fixed lever sizes, a 6-message cap, and a validator that proves every move.
+- **The reveal:** Dale's budget, the money you left on the table, % of the room you captured, which tactics worked on you and which you beat.
+- **A Dale who learns you:** your runs are kept in a local history, and next time Dale leans on the tactics that worked on you (or ones you've never faced). Your progress shows as `Runs: 40% -> 62% -> 75% captured`.
+- **A call script to keep:** every debrief saves `.lowballer/call-script.md`, a printable checklist for the real call: your target and walk-away (or labeled practice anchors), an opening line, your own lines that moved Dale, a counter for every tactic he used, the levers you never pulled, and a before-the-call checklist.
+
 ![The Lowballer demo](assets/demo.gif)
 
 ## Install (under 2 minutes)
@@ -16,19 +23,44 @@ Then in Claude Code say **"lowball me"**. Pick a preset or paste your own offer.
 
 In the Claude app: download [`download/the-lowballer.zip`](download/the-lowballer.zip) and upload it under Settings > Capabilities > Skills.
 
-## Four ways to spar
+## Seven ways to spar
 
 1. **New-grad offer** (`new-grad`): $85,000 for a Software Engineer I role. Hidden budget is fixed so you can compare runs.
 2. **Raise** (`raise`): your manager comes back with a 3% merit bump.
 3. **Freelance rate** (`freelance`): a startup opens at $40/hr for a 6-week project.
-4. **Your own offer:** "I got $68,000 for a junior data analyst role." The skill seals a hidden budget 15% to 30% above your offer before round 1.
+4. **Summer internship** (`internship`): $32/hr for a 12-week software engineering internship, from an upbeat campus recruiter.
+5. **Lowball email** (`lowball-email`): a $64,000 offer arrives by email. You write your counter as an email reply and Dale answers like email.
+6. **Startup founder** (`startup-founder`): $120,000 plus equity from a founder who leans on equity fog and exploding deadlines, with much less room to move.
+7. **Your own offer:** "I got $68,000 for a junior data analyst role." The skill seals a hidden budget 15% to 30% above your offer before round 1. Prepping for a real call? Add your own target, walk-away and city, and they go straight into your call script (Dale never sees them).
+
+A preset's persona changes Dale's tone only. The rules, levers and move sizes are the same everywhere.
 
 ## How it works
 
 - `scripts/seal.py` seals Dale's budget and walk-away into `.lowballer/session.json` and prints only the opening offer.
 - Every round is logged with `scripts/round.py`: Dale's message with one tactic from [`tactics.md`](tactics.md), and your reply with the lever it pulled (sourced market data, a competing offer, proof of value, holding firm, asking what's flexible). Moves are fixed sizes, each lever counts once, and Dale can never pass his budget. Dale's messages are refused if they leak a hidden number.
-- `scripts/debrief.py` does all the money math for the reveal.
+- `scripts/debrief.py` does all the money math for the reveal and writes your call script. `debrief.py --demo` shows it on the bundled example run, no chat needed.
+- `scripts/coach.py` reads your finished runs and tells Dale which tactics to lean on next. `coach.py history` lists your runs; `coach.py reset --yes` wipes them.
 - `scripts/validate_transcript.py` checks the whole session against 15 rules (no offer above budget, every move traced to a lever, moves add up exactly, no leaks).
+
+## What's inside
+
+```
+the-lowballer/
+├── SKILL.md                  # how Claude plays Dale, step by step
+├── tactics.md                # the 9 tactics, their counters, and the levers
+├── scenarios/                # 6 presets (new-grad, raise, freelance, internship, lowball-email, startup-founder)
+├── scripts/
+│   ├── seal.py               # seals the hidden budget (+ your own target/walk-away for a real offer)
+│   ├── round.py              # logs every round, enforces the 6-message cap, refuses leaks
+│   ├── debrief.py            # the reveal + .lowballer/call-script.md
+│   ├── coach.py              # adaptive Dale plan, history, progress
+│   ├── validate_transcript.py
+│   └── lowballer.py          # shared money math, leak guard, history
+├── examples/                 # a real logged session and its debrief
+├── tests/                    # pytest suite
+└── tools/build_release_zip.sh
+```
 
 ## Example run (preset, real logged session)
 
@@ -47,10 +79,10 @@ Full log: [`examples/demo-session.json`](examples/demo-session.json) and [`examp
 ## Tests
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m pytest -q tests
 ```
 
-13 unit tests: hidden budget never printed at sealing, pasted-offer budgets always 15% to 30% above, amount parsing, bad input, the example math ($102,000 final, $8,000 left, 68%), validator passes a clean run and catches tampering, leak guard refuses "my max is 110k", asking for the budget moves nothing, levers count once, cap at budget, undercutting, debrief refuses before the end, paste mode seals in well under 30 seconds, and injected instructions treated as plain text.
+42 tests: hidden budget never printed at sealing, pasted-offer budgets always 15% to 30% above, amount parsing, bad input, the example math ($102,000 final, $8,000 left, 68%), validator passes a clean run and catches tampering, leak guard refuses "my max is 110k" and also "110 grand", "110 thousand", "$110K", "102.5k" and "65 bucks an hour" without flagging the offer on the table or unrelated numbers, the 6-message cap, history surviving rematches, the coach plan and progress line, the coach never printing an unfinished run's budget, your own target and walk-away validated, the call script (with and without your numbers, and from `--demo`), the three new presets passing all 15 validator rules, asking for the budget moves nothing, levers count once, cap at budget, undercutting, debrief refuses before the end, and injected instructions treated as plain text.
 
 ## Limitations
 
@@ -58,6 +90,10 @@ python3 -m unittest discover -s tests -v
 - The scenarios and Dale's move sizes are made up and simplified. Real recruiters don't move in fixed steps.
 - Dale's judgment of which lever your line pulled is made by the model, guided by the rules in `tactics.md`. Borderline lines can go either way.
 - The hidden numbers sit in a plain file in `.lowballer/`. If you open it, or expand the tool output where the skill reads it, you spoil the game.
+- "Which tactic you beat" is a simple rule: your reply to that round pulled a lever that moved the number. It doesn't judge tone or wording.
+- The call script's practice anchors come from a made-up game budget, not market data. For a real offer, use your own target and walk-away.
+- The leak guard catches numbers written as digits ("110k", "110 grand", "$52/hr"). Fully spelled-out words ("one hundred ten thousand") aren't checked; SKILL.md still forbids hinting.
+- History lives in the folder you play from. Play from a different folder and Dale starts fresh.
 - English only.
 
 ## Requirements
@@ -68,7 +104,8 @@ python3 -m unittest discover -s tests -v
 ## Security and privacy
 
 - No API keys, accounts or secrets. Nothing to configure.
-- The scripts make no network calls. They only read and write `.lowballer/session.json` in your working folder.
+- The scripts make no network calls. Everything they save stays local in `.lowballer/` in your working folder: `session.json`, `history.json` (your finished runs), `debrief.json` and `call-script.md`. Nothing is sent anywhere. Delete the folder (or run `coach.py reset --yes` for just the history) to wipe it.
+- The skill never asks for your current or past salary. Your own target, walk-away and city are optional and only used in your call script.
 - Anything you type, including a pasted offer, goes to the Claude session you're using, like any other message. Leave out details you don't want to share.
 - The preset scenarios are made up and contain no real company data.
 - Dale's messages are checked before logging and refused if they leak the hidden numbers.

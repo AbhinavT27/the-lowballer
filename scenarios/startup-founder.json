@@ -1,0 +1,13 @@
+{
+  "id": "startup-founder",
+  "title": "Founding engineer offer from a startup founder",
+  "your_side": "The founder of Lumenroot, a made-up 9-person seed-stage startup, offered you a Founding Engineer role at $120,000 base plus equity. Base salary is the only number in play; the equity is not.",
+  "recruiter": "Dale, Lumenroot's co-founder and CEO, who controls the runway and the cap table",
+  "unit": "year",
+  "opening_offer": 120000,
+  "budget": 132000,
+  "walk_away": 137000,
+  "persona": "Intense, mission-driven founder. Talks about runway, the mission and 'owning a piece of this', leans hard on equity-fog and exploding-offer, and has less cash room than a big company. Tougher, but never rude.",
+  "leans_on": ["equity-fog", "exploding-offer"],
+  "notes": "Made-up company and numbers for practice. The hidden budget is only 10% above the offer, a tighter room than the other presets."
+}

@@ -1,0 +1,12 @@
+{
+  "id": "lowball-email",
+  "title": "Countering a lowball offer by email",
+  "your_side": "You got a written offer by email for a Junior UX Designer role at Pinecrest Health, a made-up health software company: $64,000 base. You're writing your counter as an email reply.",
+  "recruiter": "Dale, talent acquisition partner at Pinecrest Health, writing by email",
+  "unit": "year",
+  "opening_offer": 64000,
+  "budget": 76000,
+  "walk_away": 81000,
+  "persona": "Writes every message as a short, polite email: a greeting line ('Hi <name>,'), two or three short paragraphs, and the sign-off '- Dale'. Corporate and calm, never pushy in tone, but the tactics are the same. Treat each user message as their email reply.",
+  "notes": "Made-up company and numbers for practice."
+}

@@ -81,15 +81,173 @@ def amount_strings(n, unit):
     return out
 
 
-def leaks(text, session):
-    """Return the hidden figures that appear in text as standalone numbers."""
+# A number as people write it in a message: "$102,000", "102000", "$102K", "102.5k",
+# "102 k", "102 thousand", "102 grand", "$52/hr", "52 an hour", "52 bucks".
+_NUM_RE = re.compile(
+    r"(?<![\w.,$])\$?\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\d,]*\.?\d)"
+    r"(?:\s?(k|thousand|grand|g)\b)?",
+    re.IGNORECASE,
+)
+
+
+def mentioned_amounts(text, unit):
+    """Every money-like number in text, normalised to the session's unit.
+
+    Yearly: a bare number counts as written ("110,000", "110000"); a thousand-word
+    or k suffix multiplies by 1,000 ("110k", "110 grand", "102.5k"). A bare small
+    number like "110 people" stays 110, so it can't match a $110,000 budget.
+    Hourly: the number itself ("52", "$52/hr", "52 an hour", "52 bucks").
+    """
+    found = []
+    for m in _NUM_RE.finditer(text or ""):
+        val = float(m.group(1).replace(",", "") + (m.group(2) or ""))
+        if m.group(3):
+            val *= 1000
+        found.append(val)
+    return found
+
+
+def leaks(text, session, offer=None):
+    """Return the hidden figures ("budget", "walk_away") that appear in text.
+
+    The offer already on the table is never a leak, even when it equals the
+    budget (Dale at his limit says his final number out loud). `offer` defaults
+    to the session's current offer; the validator passes each round's offer.
+    """
+    unit = session["unit"]
+    on_table = session.get("current_offer") if offer is None else offer
+    values = mentioned_amounts(text, unit)
     found = []
     for key in ("budget", "walk_away"):
-        for form in amount_strings(session[key], session["unit"]):
-            if re.search(rf"(?<![\d.,]){re.escape(form)}(?![\d,]|\.\d)", text):
-                found.append(key)
-                break
+        hidden = session[key]
+        if on_table is not None and hidden == on_table:
+            continue
+        if any(abs(v - hidden) < 0.005 for v in values):
+            found.append(key)
     return found
+
+
+MAX_DALE = 6
+TACTIC_RESULTS = ("countered", "worked", "neutral")
+
+
+def tactic_results(session):
+    """Per round: did the user's reply beat Dale's tactic?
+
+    countered: the reply pulled a lever that moved the number up.
+    worked:    the reply pulled no lever (none) or bid against itself (undercut).
+    neutral:   Dale was already at his budget, the reply reused a spent lever,
+               or the run was stopped / ended without a reply.
+    """
+    out = []
+    budget = session["budget"]
+    rounds = session.get("rounds", [])
+    for i, r in enumerate(rounds):
+        if r.get("user") is None or r.get("user") == "(ended)":
+            res = "neutral"
+        elif r.get("offer", 0) >= budget:
+            res = "neutral"
+        elif (r.get("delta") or 0) > 0:
+            res = "countered"
+        elif r.get("lever") in ("none", "undercut"):
+            last = i == len(rounds) - 1
+            res = "neutral" if (last and session.get("outcome") == "stopped") else "worked"
+        else:
+            res = "neutral"
+        out.append({"round": r["round"], "tactic": r["tactic"], "result": res})
+    return out
+
+
+def tactic_summary(session):
+    """Aggregate tactic_results by tactic id, in first-used order."""
+    agg = {}
+    for row in tactic_results(session):
+        t = agg.setdefault(row["tactic"], {"id": row["tactic"], "faced": 0, "countered": 0, "worked": 0})
+        t["faced"] += 1
+        if row["result"] in ("countered", "worked"):
+            t[row["result"]] += 1
+    for t in agg.values():
+        t["beat"] = t["countered"] > 0 and t["worked"] == 0
+    return list(agg.values())
+
+
+# ---- history (survives seal.py; one entry per finished negotiation) ----
+
+def history_path(d):
+    return Path(d) / "history.json"
+
+
+def load_history(d):
+    p = history_path(d)
+    if not p.exists():
+        return []
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise LowballerError(f"{p} isn't valid JSON ({e.msg}). Fix it or run coach.py reset --yes.")
+    if not isinstance(data, list):
+        raise LowballerError(f"{p} should hold a list of runs. Fix it or run coach.py reset --yes.")
+    return data
+
+
+def save_history(d, entries):
+    p = history_path(d)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(entries, indent=2), encoding="utf-8")
+
+
+def run_id(session):
+    """Stable id for a run: sealed at seal.py, or derived from the log for older sessions."""
+    if session.get("run_id"):
+        return session["run_id"]
+    import hashlib
+    blob = json.dumps([session.get("title"), session.get("rounds")], sort_keys=True)
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:12]
+
+
+def check_date(date):
+    if date is None:
+        return None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(date)):
+        raise LowballerError(f"Date {date!r} should look like 2026-12-23 (YYYY-MM-DD).")
+    return str(date)
+
+
+def record_history(d, session, captured_percent, date=None):
+    """Append this finished run to history.json once. Returns the full history."""
+    if not session.get("ended"):
+        raise LowballerError("Only finished negotiations go into the history.")
+    date = check_date(date)
+    hist = load_history(d)
+    rid = run_id(session)
+    if any(e.get("run_id") == rid for e in hist):
+        return hist
+    hist.append({
+        "run": len(hist) + 1,
+        "run_id": rid,
+        "date": date,
+        "scenario": session.get("id", "pasted-offer"),
+        "title": session.get("title"),
+        "unit": session.get("unit"),
+        "outcome": session.get("outcome"),
+        "rounds": len(session.get("rounds", [])),
+        "captured_percent": captured_percent,
+        "tactics": tactic_summary(session),
+    })
+    save_history(d, hist)
+    return hist
+
+
+def scored_runs(hist):
+    """Runs that count for progress and coaching (a stopped run doesn't)."""
+    return [e for e in hist if e.get("outcome") in ("accepted", "walked")]
+
+
+def progress_line(hist, last=8):
+    runs = scored_runs(hist)[-last:]
+    if not runs:
+        return None
+    return "Runs: " + " -> ".join(f"{e['captured_percent']}%" for e in runs) + " captured"
 
 
 def round_moves(session):

@@ -5,7 +5,6 @@
   "recruiter": "Dale, senior technical recruiter at Northbeam",
   "unit": "year",
   "opening_offer": 85000,
-  "budget": 110000,
-  "walk_away": 118000,
+  "budget_room": [0.18, 0.35],
   "notes": "Made-up company and numbers for practice."
 }

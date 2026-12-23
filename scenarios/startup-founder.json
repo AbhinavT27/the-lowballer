@@ -5,9 +5,8 @@
   "recruiter": "Dale, Lumenroot's co-founder and CEO, who controls the runway and the cap table",
   "unit": "year",
   "opening_offer": 120000,
-  "budget": 132000,
-  "walk_away": 137000,
+  "budget_room": [0.08, 0.15],
   "persona": "Intense, mission-driven founder. Talks about runway, the mission and 'owning a piece of this', leans hard on equity-fog and exploding-offer, and has less cash room than a big company. Tougher, but never rude.",
   "leans_on": ["equity-fog", "exploding-offer"],
-  "notes": "Made-up company and numbers for practice. The hidden budget is only 10% above the offer, a tighter room than the other presets."
+  "notes": "Made-up company and numbers for practice. The hidden budget is drawn fresh each seal, only 8% to 15% above the offer: a tighter room than the other presets."
 }

@@ -50,7 +50,7 @@ def why(s):
         return f"worked on you {s['worked']} of {s['faced']} time{'s' if s['faced'] != 1 else ''}"
     if not s["faced"]:
         return "never faced"
-    return f"you beat it {s['countered']} of {s['faced']}; least practiced lately"
+    return f"it didn't stop you {s['countered']} of {s['faced']}; least practiced lately"
 
 
 def persona_leans(preset):
@@ -84,7 +84,7 @@ def cmd_plan(a):
         print(f"  {i}. {t}: {why(s)}")
     beaten = [s for s in tactic_stats(hist).values() if s["countered"] and not s["worked"]]
     if beaten:
-        print("Already beaten every time: " + ", ".join(f"{s['id']} ({s['countered']}/{s['faced']})" for s in beaten))
+        print("Never stopped you: " + ", ".join(f"{s['id']} ({s['countered']}/{s['faced']})" for s in beaten))
 
 
 def cmd_history(a):
@@ -96,7 +96,7 @@ def cmd_history(a):
     for e in hist:
         tac = []
         for t in e.get("tactics", []):
-            mark = "worked on you" if t.get("worked") else ("beaten" if t.get("countered") else "no verdict")
+            mark = "worked on you" if t.get("worked") else ("didn't stop you" if t.get("countered") else "no verdict")
             tac.append(f"{t.get('id')} {mark}")
         print(f"  #{e.get('run')}  {e.get('date') or 'no date'}  {e.get('scenario')}  {e.get('outcome')}  "
               f"{e.get('captured_percent')}% captured  [{'; '.join(tac)}]")

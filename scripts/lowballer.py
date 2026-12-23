@@ -90,6 +90,17 @@ _NUM_RE = re.compile(
 )
 
 
+def _amount_matches(text):
+    """(value, start, end) for every money-like number in text, k/thousand applied."""
+    out = []
+    for m in _NUM_RE.finditer(text or ""):
+        val = float(m.group(1).replace(",", "") + (m.group(2) or ""))
+        if m.group(3):
+            val *= 1000
+        out.append((val, m.start(), m.end()))
+    return out
+
+
 def mentioned_amounts(text, unit):
     """Every money-like number in text, normalised to the session's unit.
 
@@ -98,13 +109,28 @@ def mentioned_amounts(text, unit):
     number like "110 people" stays 110, so it can't match a $110,000 budget.
     Hourly: the number itself ("52", "$52/hr", "52 an hour", "52 bucks").
     """
-    found = []
-    for m in _NUM_RE.finditer(text or ""):
-        val = float(m.group(1).replace(",", "") + (m.group(2) or ""))
-        if m.group(3):
-            val *= 1000
-        found.append(val)
-    return found
+    return [v for v, _, _ in _amount_matches(text)]
+
+
+# Between two numbers of a range: "$45-55", "105k to 115k", "between 100k and 110k".
+_RANGE_GAP = re.compile(r"\s*(?:-|\u2013|\u2014|to|and)\s*\$?\s*$", re.IGNORECASE)
+
+
+def asked_amounts(text, unit):
+    """Numbers the user put forward as their own ask, leaving out both ends of a range.
+
+    "I'm asking $50/hr; the market range is $45-55" -> [50]. A range is market data,
+    not an ask, so "$105k to $115k" alone gives [].
+    """
+    ms = _amount_matches(text)
+    in_range = set()
+    for i in range(len(ms) - 1):
+        gap = (text or "")[ms[i][2]:ms[i + 1][1]]
+        if _RANGE_GAP.fullmatch(gap):
+            if gap.strip().lower() == "and" and not re.search(r"between\s*\$?\s*$", text[:ms[i][1]], re.IGNORECASE):
+                continue
+            in_range |= {i, i + 1}
+    return [v for i, (v, _, _) in enumerate(ms) if i not in in_range]
 
 
 def leaks(text, session, offer=None):
@@ -132,10 +158,11 @@ TACTIC_RESULTS = ("countered", "worked", "neutral")
 
 
 def tactic_results(session):
-    """Per round: did the user's reply beat Dale's tactic?
+    """Per round: did Dale's tactic stop the user's reply from moving the number?
 
-    countered: the reply pulled a lever that moved the number up.
-    worked:    the reply pulled no lever (none) or bid against itself (undercut).
+    countered: the next reply still moved the number up ("it didn't stop you"),
+               whatever lever it pulled.
+    worked:    ("it worked on you") the reply pulled no lever (none) or bid against itself (undercut).
     neutral:   Dale was already at his budget, the reply reused a spent lever,
                or the run was stopped / ended without a reply.
     """

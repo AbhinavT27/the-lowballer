@@ -80,9 +80,11 @@ def cmd_user(s, a):
             note = " (Dale is now at his limit)"
     r.update({"user": text[:MAX_TEXT], "lever": a.lever, "delta": new - cur})
     s["current_offer"] = new
-    at_limit = new >= s["budget"]
+    # The "final offer" hint only helps if Dale speaks again: not after an accepting
+    # line (logged as none), not after an undercut, and not once the cap is reached.
+    hint = new >= s["budget"] and a.lever in lb.LEVERS and r["round"] < lb.MAX_DALE
     print(f"Round {r['round']} reply logged: lever {a.lever}, move {r['delta']:+,}{note}.")
-    print(f"Dale's offer is now {lb.money(new, unit)}." + (" He can't go higher; play the next round as a final offer." if at_limit else ""))
+    print(f"Dale's offer is now {lb.money(new, unit)}." + (" He can't go higher; play the next round as a final offer." if hint else ""))
     if r["round"] >= lb.MAX_DALE:
         print("Dale's message cap is reached. End now: round.py end --outcome accepted|walked|stopped.")
 

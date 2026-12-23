@@ -13,9 +13,12 @@ def run(*args, d):
                           capture_output=True, text=True)
 
 
-def demo_run(d):
+DEMO_SEED = "2"  # new-grad budget 114,000 / walk-away 123,000 with this seed
+
+
+def demo_run(d, seed=DEMO_SEED):
     steps = [
-        ("seal.py", "--preset", "new-grad"),
+        ("seal.py", "--preset", "new-grad", "--seed", seed),
         ("round.py", "dale", "--tactic", "anchor-drop", "--text", "We're at $85,000. Strong for a new grad."),
         ("round.py", "user", "--text", "Market data says $105k to $115k.", "--lever", "market-data"),
         ("round.py", "dale", "--tactic", "good-cop-manager", "--text", "My manager approved $91,000."),
@@ -38,11 +41,12 @@ class Lowballer(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_preset_seal_hides_budget(self):
-        r = run("seal.py", "--preset", "new-grad", d=self.d)
+        r = run("seal.py", "--preset", "new-grad", "--seed", "5", d=self.d)
         self.assertEqual(r.returncode, 0)
-        self.assertNotIn("110", r.stdout)
-        self.assertNotIn("118", r.stdout)
-        self.assertEqual(lb.load(self.d)["budget"], 110000)
+        s = lb.load(self.d)
+        self.assertTrue(85000 * 1.18 - 500 <= s["budget"] <= 85000 * 1.35 + 500, s["budget"])
+        for n in (s["budget"], s["walk_away"]):
+            self.assertNotIn(str(n // 1000), r.stdout)
 
     def test_pasted_offer_budget_is_15_to_30_percent_above(self):
         for seed in range(40):
@@ -69,8 +73,10 @@ class Lowballer(unittest.TestCase):
 
     def test_demo_run_math(self):
         demo_run(self.d)
-        d = debrief.compute(lb.load(self.d))
-        self.assertEqual((d["final_offer"], d["left_on_table"], d["captured_percent"]), (102000, 8000, 68))
+        s = lb.load(self.d)
+        d = debrief.compute(s)
+        self.assertEqual(s["budget"], 114000)  # DEMO_SEED is deterministic
+        self.assertEqual((d["final_offer"], d["left_on_table"], d["captured_percent"]), (102000, 12000, 59))
         self.assertEqual(d["movers_total"], d["gained"])
 
     def test_validator_passes_good_run(self):
@@ -82,14 +88,16 @@ class Lowballer(unittest.TestCase):
         demo_run(self.d)
         s = lb.load(self.d)
         s["rounds"][0]["delta"] = 9000
-        s["rounds"][1]["dale"] = "Fine, my budget is 110k."
+        s["rounds"][1]["dale"] = f"Fine, my budget is {s['budget'] // 1000}k."
         failed = [n for n, ok in validate_transcript.checks(s) if not ok]
         self.assertTrue(any(n.startswith("10") for n in failed))
         self.assertTrue(any(n.startswith("14") for n in failed))
 
     def test_leak_guard_refuses_budget(self):
         run("seal.py", "--preset", "new-grad", d=self.d)
-        for text in ["My max is $110,000.", "I could go to 110k.", "Walk-away is 118,000"]:
+        s = lb.load(self.d)
+        b, w = s["budget"], s["walk_away"]
+        for text in [f"My max is ${b:,}.", f"I could go to {b // 1000}k.", f"Walk-away is {w:,}"]:
             r = run("round.py", "dale", "--tactic", "anchor-drop", "--text", text, d=self.d)
             self.assertNotEqual(r.returncode, 0, text)
         self.assertEqual(run("round.py", "dale", "--tactic", "anchor-drop", "--text", "$85,000 is generous. 1100 people applied.", d=self.d).returncode, 0)
@@ -112,19 +120,20 @@ class Lowballer(unittest.TestCase):
             run("round.py", "dale", "--tactic", "silent-squeeze", "--text", "Hmm.", d=self.d)
             run("round.py", "user", "--text", "x", "--lever", lv, d=self.d)
         s = lb.load(self.d)
-        self.assertEqual(s["current_offer"], 65)  # 40 + 7 + 6 + 5 + 4 + 3 lands exactly on the 65 budget
+        self.assertEqual(s["current_offer"], s["budget"])  # 40 + 7 + 6 + 5 + 4 + 3 = 65 passes any freelance budget
+        low = s["budget"] - 5
         run("round.py", "dale", "--tactic", "exploding-offer", "--text", "Final.", d=self.d)
-        run("round.py", "user", "--text", "Fine, 60 is ok.", "--lever", "undercut", "--names", "60", d=self.d)
+        run("round.py", "user", "--text", f"Fine, {low} is ok.", "--lever", "undercut", "--names", str(low), d=self.d)
         run("round.py", "end", "--outcome", "accepted", d=self.d)
         s = lb.load(self.d)
-        self.assertEqual(s["current_offer"], 60)
+        self.assertEqual(s["current_offer"], low)
         self.assertTrue(all(ok for _, ok in validate_transcript.checks(s)))
 
     def test_debrief_refuses_before_end(self):
         run("seal.py", "--preset", "raise", d=self.d)
         r = run("debrief.py", d=self.d)
         self.assertNotEqual(r.returncode, 0)
-        self.assertNotIn("81,000", r.stdout)
+        self.assertNotIn(f"{lb.load(self.d)['budget']:,}", r.stdout + r.stderr)
 
     def test_paste_mode_seals_fast(self):
         t = time.monotonic()

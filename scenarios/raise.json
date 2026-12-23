@@ -5,7 +5,6 @@
   "recruiter": "Dale, your manager, who has to defend the number to finance",
   "unit": "year",
   "opening_offer": 74000,
-  "budget": 81000,
-  "walk_away": 86000,
+  "budget_room": [0.06, 0.12],
   "notes": "Made-up company and numbers for practice. The opening offer is the 3% merit raise."
 }

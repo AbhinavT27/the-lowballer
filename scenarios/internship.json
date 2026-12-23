@@ -5,8 +5,7 @@
   "recruiter": "Dale, university recruiting coordinator at Kestrel Labs",
   "unit": "hour",
   "opening_offer": 32,
-  "budget": 44,
-  "walk_away": 47,
+  "budget_room": [0.2, 0.4],
   "persona": "Upbeat campus recruiter. Casual and friendly, talks about the intern class, return offers, mentorship and the housing stipend, and acts surprised that an intern would negotiate at all.",
   "notes": "Made-up company and numbers for practice. Intern rates vary a lot by company and city."
 }

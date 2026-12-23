@@ -67,6 +67,33 @@ def compute(s):
     }
 
 
+def verdict_text(t):
+    """Plain verdict for a tactic: it worked on you, it didn't stop you, or nothing to say."""
+    if t.get("worked"):
+        return "it worked on you"
+    if t.get("countered"):
+        return "it didn't stop you"
+    return ""
+
+
+def opening_anchor(s, d):
+    """(number, label) the call script tells the user to open at.
+
+    Their own --target if given; else the highest number they asked for in their
+    own lines, when it's above Dale's walk-away; else Dale's walk-away line.
+    """
+    u = d["unit"]
+    mine = s.get("user_numbers") or {}
+    if "target" in mine:
+        return mine["target"], "your target"
+    asked = [v for r in lb.round_moves(s) if r.get("user") and r["user"] != "(ended)"
+             for v in lb.asked_amounts(r["user"], u)]
+    top = max(asked, default=0)
+    if top > d["walk_away"] and top <= lb.RANGES[u][1]:
+        return int(round(top)), "the number you asked for"
+    return d["walk_away"], "Dale's walk-away line from this run"
+
+
 def render(d):
     u = d["unit"]; m = lambda n: lb.money(n, u)  # noqa: E731
     tt = tactic_table()
@@ -77,7 +104,8 @@ def render(d):
            "Tactics Dale used on you:"]
     for t in d["tactics"]:
         info = tt.get(t["id"], {"name": t["id"], "counter": ""})
-        verdict = ", it worked on you" if t.get("worked") else (", you beat it" if t.get("countered") else "")
+        verdict = verdict_text(t)
+        verdict = f", {verdict}" if verdict else ""
         out.append(f"  - {info['name']} (round {t['first_round']}{verdict}). Counter: {info['counter']}")
     out += ["", "Lines that moved the number:"]
     if d["movers"]:
@@ -118,28 +146,29 @@ def call_script(s, d, date=None):
     if city:
         out.append(f"- City: {city}")
     out += ["", "## Your numbers", ""]
+    anchor, why = opening_anchor(s, d)
     if "target" in mine:
-        anchor = mine["target"]
         out.append(f"- [ ] Target (say it first): **{m(mine['target'])}**")
         if "walkaway" in mine:
             out.append(f"- [ ] Walk-away (lowest you'll accept; below this, say no politely): **{m(mine['walkaway'])}**")
         else:
             out.append("- [ ] Walk-away: not set. Pick the lowest number you'd accept before the call and write it here: ________")
     elif "walkaway" in mine:
-        anchor = d["walk_away"]
         out.append(f"- [ ] Walk-away (lowest you'll accept): **{m(mine['walkaway'])}**")
+        out.append(f"- [ ] Open at: {m(anchor)} ({why}; practice only)")
         out.append("- [ ] Target: not set. Pick the number you'll ask for (above the offer) and write it here: ________")
     else:
-        anchor = d["walk_away"]
-        out += ["You didn't give your own target or walk-away. Practice anchors from this run's reveal "
+        out += ["You didn't give your own target or walk-away. Practice anchors from this run "
                 "(**practice only**: made-up game numbers, not market data for a real offer):", "",
-                f"- [ ] Open at Dale's walk-away line: {m(d['walk_away'])}",
+                f"- [ ] Open at: {m(anchor)} ({why})",
                 f"- [ ] Don't settle below Dale's hidden budget: {m(d['budget'])}",
                 "- [ ] For a real offer, replace these with your own target and walk-away from real market data."]
     out += ["", "## Opening line", "",
             f"> \"Thank you, I'm excited about this. Based on market data for this role{where} "
             f"([name your source and range]), I'm looking for {m(anchor)}. Can we get there?\""]
-    if "target" not in mine:
+    if "target" not in mine and why == "the number you asked for":
+        out += ["", "_That's the number you asked for in practice. Check it against real market data before a real call._"]
+    elif "target" not in mine:
         out += ["", "_That number is a practice anchor from this run. Swap in your own target for a real call._"]
     out += ["", "## Your lines that moved Dale (your own words)", ""]
     if d["movers"]:
@@ -150,7 +179,8 @@ def call_script(s, d, date=None):
     out += ["", "## Tactics to expect, and your counter", ""]
     for t in d["tactics"]:
         info = tt.get(t["id"], {"name": t["id"], "counter": ""})
-        out.append(f"- [ ] **{info['name']}**: {info['counter']}")
+        verdict = verdict_text(t)
+        out.append(f"- [ ] **{info['name']}**: {info['counter']}" + (f" _(In practice, {verdict}.)_" if verdict else ""))
     out += ["", "## Levers you haven't pulled yet", ""]
     if d["unused_levers"]:
         for lv in d["unused_levers"]:

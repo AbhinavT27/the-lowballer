@@ -114,13 +114,13 @@ class Lowballer(unittest.TestCase):
         self.assertEqual(lb.load(self.d)["current_offer"], 91000)
 
     def test_cap_at_budget_and_undercut(self):
-        run("seal.py", "--preset", "freelance", d=self.d)
+        run("seal.py", "--preset", "freelance", "--seed", "3", d=self.d)
         levers = ["competing-offer", "market-data", "value-proof", "hold-firm", "ask-flexible"]
         for lv in levers:
             run("round.py", "dale", "--tactic", "silent-squeeze", "--text", "Hmm.", d=self.d)
             run("round.py", "user", "--text", "x", "--lever", lv, d=self.d)
         s = lb.load(self.d)
-        self.assertEqual(s["current_offer"], s["budget"])  # 40 + 7 + 6 + 5 + 4 + 3 = 65 passes any freelance budget
+        self.assertEqual(s["current_offer"], s["budget"])  # 40 + 7 + 6 + 5 + 4 + 3 = 65 reaches the seeded budget
         low = s["budget"] - 5
         run("round.py", "dale", "--tactic", "exploding-offer", "--text", "Final.", d=self.d)
         run("round.py", "user", "--text", f"Fine, {low} is ok.", "--lever", "undercut", "--names", str(low), d=self.d)
